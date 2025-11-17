@@ -255,10 +255,10 @@ Uses ffmpeg, image-magick/import or scrot."
 
   (let ((action-list
          (list
-          '("Stop!" . screenshot-capture-ffmpeg-capture-stop)
-          ;;'("Kill!" . screenshot-capture-ffmpeg-capture-kill)
+          '("Stop!" . screenshot-capture-ffmpeg-stop)
+          ;;'("Kill!" . screenshot-capture-ffmpeg-kill)
           '("Scrot FS!" . screenshot-capture-lazy-fs)
-          '("Capture!" . screenshot-capture-ffmpeg-capture)
+          '("Capture!" . screenshot-capture-ffmpeg)
           '("Scrot Select!" . screenshot-capture-lazy-select-window)
           (cons (format "shot Delay %s" screenshot-capture-screenshot-delay) #'screenshot-capture-set-screenshot-delay)
           (cons (format "capt Delay %s" screenshot-capture-screen-capture-delay) #'screenshot-capture-set-capture-delay)
@@ -385,13 +385,13 @@ Returns if the file still exists. t or nil."
       (message "Move the file or choose another and try again.")))
   (f-file? filename))
 
-(defun screenshot-capture-kill ()
+(defun screenshot-capture-ffmpeg-kill ()
   "The brute force method, Tell ffmpeg to quit.
 This until `start-process' works."
   (interactive)
   (shell-command "killall ffmpeg"))
 
-(defun screenshot-capture-stop ()
+(defun screenshot-capture-ffmpeg-stop ()
   "Tell ffmpeg to quit.
 When `start-process' starts working."
   (interactive)
@@ -399,8 +399,7 @@ When `start-process' starts working."
     (message "screenshot-capture: Stopping ffmpeg screen capture: %s"
              screenshot-capture-ffmpeg-capture-process)
     
-    (signal-process screenshot-capture-ffmpeg-capture-process 'STOP)
-    (delete-process screenshot-capture-ffmpeg-capture-process)
+    (quit-process screenshot-capture-ffmpeg-capture-process)
     (setq screenshot-capture-ffmpeg-capture-process nil)))
 
 (defun screenshot-capture-trim-video-end (input-file output-file seconds)
