@@ -5,99 +5,203 @@ Takings screenshots a screen captures from Emacs.
 
 ** Introduction
 
-This is a simple interface which wraps =ffmpeg=, =Image magick=, and =scrot=.
-It uses ffmpeg for doing screen captures and either Image magick or
-scrot for taking screenshots.  Image magick and Scrot behave somewhat
-differently. Both work well.
+I created this because I wanted a simple screenshot and screen capture
+that I could start and stop from emacs. I could have written a shell
+script, there are probably millions of those, but Elisp and Emacs are
+much nicer.
 
-You therefore should at least have ffmpeg and one of Scrot or Image
-magick installed on your system.
+I thought that there would be more options than there was. I did find 3
+different screenshot tools, but no screen capture tools.
 
-The select window functionality for Image-magick is not strictly necessary
-but requires the executable, wmctrl be installed on your system.
+- I found [[https://code.tecosaur.net/tec/screenshot.el][Tecosaur's screenshot.el]] which is really cool, but not what I needed.
+  
+- There is a package for org =org-attach-screenshot=, which works
+interactively within Org. I like Org, I use Org, but I don't need
+screenshots to be that integrated with it.
+
+- I also found [[https://github.com/dakra/scrot.el][dakra's scrot.el]] which
+is nice and simple, again not as simple as I wanted.
+
+I found no screen capture tools.
+
+This is a simple interface which wraps =ffmpeg=, =Image magick='s =import=
+command, and =scrot=. It uses ffmpeg for doing screen captures and either
+Image magick or scrot for taking screenshots. Image magick and Scrot
+behave somewhat differently. Both work well.
+
+It simply takes the photo and saves it in the directory you set for that.
+For screen capture it uses ffmpeg. It runs in an async process and when
+you are ready to stop you can send the process a =Stop= signal.
+
+All commands run asyncronously with output in a dedicated and hidden
+buffer so it doesn't disturb your screen shots or captures.
+
+*** Executables you will need.
+
+Here is what you should have installed on your system. Wmctrl is
+not so important, it can be avoided. It is to allow image magick to
+select the =:current-window=.  Scrot knows the current window so is
+the better choice if that is the behavior you want.
+
+Also you only really need scrot or image-magick, just make sure the
+the =screenshot-capture-default-screenshot-fn= is set accordingly.
+
+ - ffmpeg   - screen video capture.
+ - image-magick - screenshots
+ - scrot    - screenshots
+ - wmctrl   - to get active window list.
+
+Image Magick is mostly a library but also a set of tools. For
+screenshots what is actually being used is =import= from image-magick.
+
+The select =:current-window= functionality for Image-magick is not strictly
+necessary but requires the executable, =wmctrl= be installed on your system.
+Wmctrl is used to create a list of active windows.
+
+** Getting started
 
 All functions can be called directly but there is also a nice grid-select
-interface to access everything.
+interface to access everything.  You will need to require
+=screenshot-capture= and set a few variables to your needs.
 
 #+begin_src emacs-lisp
 (require 'screenshot-capture)
 #+end_src
 
+** Variables
+
+There are quite a lot of these for such a little package. The defaults
+should work just fine for the most part, but there are a few that are
+specific to your situation.
+
+*** Save directories and screensize.
+
+The most important are likely to be these first three. Where do you want
+to put your screenshots and videos and how big is your screen? This is
+necessary for =ffmpeg= to know what to capture.
+
+#+begin_src emacs-lisp
+(setq screenshot-capture-ffmpeg-capture-dir "~/Documents/Pictures")
+
+(setq screenshot-capture-video-screen-size "1920x1080")
+
+(setq screenshot-capture-video-frame-rate "25")
+
+(setq screenshot-capture-screenshot-dir "~/Documents/Pictures")
+ #+end_src
+
+*** Delay to start
+
+Set the delay to wait before taking a screenshot or starting a screen capture.
+These are also settable through the =screen-capture= grid-select, or directly
+with functions.
+
+#+begin_src emacs-lisp
+(setq screenshot-capture-screenshot-delay 10)
+
+(setq screenshot-capture-screen-capture-delay 0)
+ #+end_src
+
+*** Screenshot tool and default shot type.
+
+Do you want to use =Scrot= or =Image Magick= by default?
+Assign either =screenshot-capture-image-magick-scrot= or
+=screenshot-capture-scrot-scrot= depending on which you would like.
+
+Which type of screenshot do you want to be the default? Choices are
+=:full-screen=, =:select-window=, and =:current-window= which works best with
+Scrot.  Both =:full-screen= and =:select-window= are available directly from
+the =screen-capture= function's grid-select.
+
+This is really only important if you plan on calling
+=screen-capture-lazy-scrot= directly. There are also
+=screen-capture-lazy-fs= and =screen-capture-lazy-select= which take care of
+two out of the three choices for screenshot type.
+
+#+begin_src emacs-lisp
+(setq screenshot-capture-default-screenshot-fn
+      'screenshot-capture-image-magick-scrot)
+
+(setq screenshot-capture-default-screenshot-type :fullscreen)
+ #+end_src
+
+*** Destination file types.
+
+What type of images and videos do you want?  These defaults work well.
+
+#+begin_src emacs-lisp
+(setq screenshot-capture-default-image-extension ".png")
+
+(setq screenshot-capture-default-video-extension ".mp4")
+ #+end_src
+
+
+** Functions
+
+There are quite a lot of functions. They are all interactive and
+will prompt as needed.  Some functions exist just to avoid prompting
+and passing of parameters. That's what the *lazy* functions are about.
+
+*** All in one place
+
+You can just bind functions to keys however you like.
+The easiest thing is to just use this =grid-select= function. It does
+most everything you might want.
+
+It starts and stops video capture, it takes fullscreen or selected
+window screenshots, it can set the delay time for screenshots and
+captures, and it can give a Dired on either of the save directories. It
+can also invoke the =trim-video-end= function.
+
+ - =screenshot-capture=  - grid select of everything.
+
+*** Video:
+
+These are all the ffmpeg screen capture related functions.
+The kill function is not necessary, unless you just like to nuke
+all your ffmpeg processes.
+
+ - =screenshot-capture-ffmpeg= - Start a capture with ffmpeg
+ - =screenshot-capture-stop=  - send stop to the ffmpeg process
+ - =screenshot-capture-kill=  - killall ffmpeg processes, just in case.
+ - =screenshot-capture-trim-video-end=  -- trim the end of a video.
+
+*** Screenshot
+
+Image magick and scrot functions can be called directly but the easier
+thing to do is set the =screen-capture-default-screenshot-fn= and then
+use one of the *lazy* functions.  The default function is really only for
+=screenshot-capture-lazy-scrot=.
+
+ - =screenshot-capture-image-magick-scrot= - screenshot with image-magick
+ - =screenshot-capture-scrot-scrot= - screenshot with scrot.
+
+No parameters needed, great for keybinds or grid-select.
+
+ - =screenshot-capture-lazy-scrot= - Screenshot, not too many questions.
+ - =screenshot-capture-lazy-fs=       - A lazy fullscreen screenshot.
+ - =screenshot-capture-lazy-select-window=  - A lazy select window version.
+
+*** For convenience.
+
+These are just very convenient. They are also on the =screen-capture=
+grid-select which also displays the current values for the delays.
+
+ - =screenshot-capture-dired-scrots=  - Dired on screenshots directory.
+ - =screenshot-capture-dired-capts=   - Dired on captures directory.
+ - =screenshot-capture-set-capture-delay=   - set the capture delay to start.
+ - =screenshot-capture-set-screenshot-delay= - set the screenshot delay to start.
 
 ** Screenshots and Screen captures.
 
-*** Screen capture is not currently working for me.
+By now you know about all there is to know about this package. If you
+use the =screenshot-capture= grid-select function it is all obvious. Set your
+preferences up and from then on take screenshots, most likely with
+one of the lazy functions.  Start an =ffmpeg= screen capture with
+=screenshot-capture-ffmpeg= and stop it with =screenshot-capture-stop=.
 
-I believe the problem was that my poor little ARM machine was
-over-whelmed.  ffmpeg, when it works pegs all 8 cores of my CPU
-at 100%. 
+The easiest is just do it all from the =screenshot-capture= function.
 
-The exact same command in a terminal works perfectly. =start-process=
-is somehow different. The output buffer looks fine. But the video it
-creates is just pixel junk.
-
-There is a =kill= button for an ffmpeg capture if you start it in a terminal.
-
-I use the following script to start a capture.
-
-#+begin_src shell
-sleep 10; ffmpeg -video_size 1920x1080 -framerate 25 -f x11grab -i :0.0+0,0 ~/Documents/Pictures/$1 
-#+end_src
-
-*** Screen shots and stop capture.
-
-Screenshots work great.
-
-Ironically I really needed some easy way to take screenshots and screen
-capture video to show =Grid-select=, =screenshot-capture=, and =Persp-topics= clearly. A
-picture just doesn't do it. I found [[https://code.tecosaur.net/tec/screenshot.el][Tecosaur's screenshot.el]]
-and there is a package for org =org-attach-screenshot=,
-I also found [[https://github.com/dakra/scrot.el][dakra's scrot.el]] But not much else.
-
-This code uses =ffmpeg=, =import= from image-magick, =scrot= and =wmctrl=
-to get a list of active windows.  All functions ensure the executables
-can be found.
-
-I made two ways to take screenshots. =Image magick= or =scrot=. There is
-=screenshot-capture-default-screenshot-fn= that can be set to the image magick
-function or the scrot function. That is the function that =lazy-scrot=
-will use.
- 
-So here are some functions and a grid-select for them. All you really
-need is =screenshot-capture-scr-capt-tot=. You can change the delay before start, do a
-full screen video capture, and you can take a screenshot of a selected
-window or fullscreen.
-
-Most of the funtions are interactive, and if called from lisp also
-present prompts as needed.
-
-**** screenshot-capture-scr-capt-tot
-
-And friends.
-
-This has a number of interactive functions which were created
-on the path to getting a =grid-select= to do captures and screenshots.
-So here are most of them.
-
-- =screenshot-capture-grid=                 A grid select for screen video captures and shots.
-- =screenshot-capture-capture=          Video capture with =ffmpeg=
-- =screenshot-capture-stop=               Stop the video capture.
-- =screenshot-capture-image-magick-scrot=  Take screen-shots with =image-magick=.
-- =screenshot-capture-scrot-scrot=                  Take screen-shots with =scrot=.
-- =screenshot-capture-trim-video-end=        Trim the end of a video file by X seconds.
-
-Some functions for convenience
-
-- =screenshot-capture-lazy-scrot=       Just an easy, take all the defaults, dont ask much.
-- =screenshot-capture-lazy-fs=            Fullscreen
-- =screenshot-capture-lazy-select=     Select a window.
-- =screenshot-capture-dired-capts=    Dired on the default captures directory.
-- =screenshot-capture-dired-scrots=   Dired on the default scrots directory.
-- =screenshot-capture-set-capture-delay=
-- =screenshot-capture-set-screenshot-delay=
-  
-- =screenshot-capture-select-window-title=  Just for selecting a title to give to image-magick.
-  
 ** Summary
 
 I was surprised that there were not so many choices when it

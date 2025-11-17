@@ -36,14 +36,14 @@
 ;;
 ;; Set the paths where you would like the videos and the screenshots to
 ;; go. They can go to different places. Set your screen size for ffmpeg.
-;; Set the default-screenshot-fn, a there are two choices.
-;; `screenshot-capture-image-magick-scrot' and `screenshot-capture-lazy-scrot'.
-;; There are the extension types for video and images. Which are mp4 and png
-;; by default.
-;; The default screenshot type is :fullscreen. Image magick and scrot differ
-;; a little in behavior, both offer selections but in different ways. There
-;; are three screenshot types supported. :fullscreen, :current-window, and
-;; :select-window
+;; Set the default-screenshot-fn, a there are two choices. They are
+;; `screenshot-capture-scrot-scrot' and
+;; `screenshot-capture-image-magick-scrot.' There are the extension
+;; types for video and images. Which are mp4 and png by default. The
+;; default screenshot type is :fullscreen. Image magick and scrot differ
+;; a little in behavior, both offer selections but in different ways.
+;; There are three screenshot types supported. :fullscreen,
+;; :current-window, and :select-window
 ;;
 ;; The function `screenshot-capture-grid' is by far the easiest way to
 ;; take a screen shot or capture.
@@ -59,14 +59,34 @@
 ;;
 ;; Screenshots can be taken with image-magick or scrot.
 ;;
+;; Functions:
+
+;; - screenshot-capture  - grid select of everything.
+;;
+;;   Video:
+;; - screenshot-capture-ffmpeg - Use ffmpeg to record the screen
+;; - screenshot-capture-stop  - send stop to the ffmpeg process
+;; - screenshot-capture-kill  - killall ffmpeg processes.
+;; - screenshot-capture-trim-video-end  -- trim the end of a video.
+;;
+;;   Screenshot
+;; - screenshot-capture-image-magick-scrot - screenshot with image-magick
+;; - screenshot-capture-scrot-scrot - screenshot with scrot.
+;; - screenshot-capture-lazy-scrot - Screenshot, not too many questions.
+;; - screenshot-capture-lazy-fs    - A lazy fullscreen screenshot.
+;; - screenshot-capture-lazy-select-window  - A lazy select window version.
+;;
+;;   For convenience.
+;; - screenshot-capture-dired-scrots  - Dired on screenshots directory.
+;; - screenshot-capture-dired-capts   - Dired on captures directory.
+;; - screenshot-capture-set-capture-delay   - set the capture delay to start.
+;; - screenshot-capture-set-screenshot-delay - set the screenshot delay to start.
+;;
 ;;; Code:
 
 (require 'grid-select)
 (require 'f)
 
-
-(defvar screenshot-capture-ffmpeg-capture-dir "~/Documents/Pictures"
-  "Default directory to put video captures.")
 
 (defvar screenshot-capture-ffmpeg-capture-buffer "*screenshot-capture-ffmpeg-capture*"
   "The buffer name to run ffmpeg in when capturing the screen.")
@@ -74,12 +94,27 @@
 (defvar screenshot-capture-screenshot-buffer "*screenshot-capture-screenshot*"
   "The buffer name to run the screenshot command.")
 
-(defvar screenshot-capture-video-screen-size "1920x1080"
-  "The size of your video screen for ffmpeg.")
+(defvar screenshot-capture-active-window-buffer "*screenshot-capture-active-windows*"
+  "The buffer to use when running wmctrl to get active windows.")
+
+(defvar screenshot-capture-ffmpeg-buffer "*screenshot-capture-ffmpeg*"
+  "The buffer to use when running ffmpeg.")
 
 (defvar screenshot-capture-ffmpeg-capture-process nil
   "The process of the ffmpeg capture.
 This is so we can send it a Stop and delete it.")
+
+(defvar screenshot-capture-screenshot-types '(:fullscreen :current-window :select-window)
+  "The types of screenshots currently available.")
+
+(defvar screenshot-capture-ffmpeg-capture-dir "~/Documents/Pictures"
+  "Default directory to put video captures.")
+
+(defvar screenshot-capture-video-screen-size "1920x1080"
+  "The size of your video screen for ffmpeg.")
+
+(defvar screenshot-capture-video-frame-rate "25"
+  "Set the framerate for video capture.")
 
 (defvar screenshot-capture-screenshot-dir "~/Documents/Pictures"
   "The default directory for screenshots.")
@@ -90,8 +125,11 @@ This is so we can send it a Stop and delete it.")
 (defvar screenshot-capture-screen-capture-delay 0
   "The delay to wait before starting ffmpeg for a screen capture.")
 
-(defvar screenshot-capture-default-screenshot-fn 'screenshot-capture-image-magick-scrot
-  "The default screen shot function for `screenshot-capture-lazy-scrot'.")
+(defvar screenshot-capture-default-screenshot-fn
+  'screenshot-capture-image-magick-scrot
+  "The default screen shot function for `screenshot-capture-lazy-scrot'.
+Choose `screenshot-capture-image-magick-scrot' or
+`screenshot-capture-scrot-scrot'")
 
 (defvar screenshot-capture-default-image-extension ".png"
   "The defult image extension to use for screen shots.")
@@ -102,14 +140,6 @@ This is so we can send it a Stop and delete it.")
 (defvar screenshot-capture-default-screenshot-type :fullscreen
   "The default screenshot type.")
 
-(defvar screenshot-capture-screenshot-types '(:fullscreen :current-window :select-window)
-  "The types of screenshots currently available.")
-
-(defvar screenshot-capture-active-window-buffer "*screenshot-capture-active-windows*"
-  "The buffer to use when running wmctrl to get active windows.")
-
-(defvar screenshot-capture-ffmpeg-buffer "*screenshot-capture-ffmpeg*"
-  "The buffer to use when running ffmpeg.")
 
 ;;----------------------------------------------------------------------
 ;; Display buffer Alist. We don't want async windows ruining our shots.
@@ -141,7 +171,7 @@ executables: ffmpeg, image-magick/import, scrot, and wmctrl.")))
 ;; The grid select and some convience functions for the actions.
 ;;----------------------------------------------------------------------
 
-(defun screenshot-capture-grid ()
+(defun screenshot-capture ()
   "A grid select for screen capture and screenshots.
 Uses ffmpeg, image-magick/import or scrot."
   (interactive)
@@ -202,49 +232,59 @@ Uses ffmpeg, image-magick/import or scrot."
 ;; FFmpeg to capture video.
 ;;-----------------------------------------------------------
 
-(defun screenshot-capture-capture (&optional filename delay)
+(defun screenshot-capture-ffmpeg (&optional filename delay)
   "Capture fullscreen video using ffmpeg.
 
 FILENAME is the file to save to.
 DELAY is how many seconds to wait before starting the capture.
 
-This one works from a terminal but not as a process from Emacs.
-
-ffmpeg -video_size 1920x1080 -framerate 25 -f x11grab -i :0.0+0,0 output.mp4
-
-This is very weird. ffmpeg does not work if `start-process' or
-`start-process-shell-command' start it. I've tried both. The resulting
-video is not viewable.
-
-This same ffmeg command works fine from the command line in a terminal.
-
-Ican also call a shell command to start the process. that worked once and
-never again. It is driving my cpu really really hard.
-
-Be sure to set your screen size in `screenshot-capture-video-screen-size'."
+Be sure to set your screen size in
+`screenshot-capture-video-screen-size' You may also need to adjust your
+frame rate. in `screenshot-capture-video-frame-rate'."
   (interactive
    (list
-    (read-file-name "File for screen capture: " screenshot-capture-ffmpeg-capture-dir)
-    (read-number "Delay start in seconds: " screenshot-capture-screen-capture-delay)))
+    (read-file-name "File for screen capture: "
+                    screenshot-capture-ffmpeg-capture-dir)
+    (read-number "Delay start in seconds: "
+                 screenshot-capture-screen-capture-delay)))
   
-  (let* ((command-fmt "ffmpeg -video_size %s -framerate 25 -f x11grab -i :0.0+0,0 %s")
-         (file-path (screenshot-capture-get-simple-filename filename screenshot-capture-default-video-extension))
+  (let* ((file-path (screenshot-capture-get-simple-filename
+                     filename
+                     screenshot-capture-default-video-extension))
          (file? (screenshot-capture-check-destination-file file-path))
-         (command (format command-fmt screenshot-capture-video-screen-size file-path))
-         (delay (or delay screenshot-capture-screen-capture-delay))
-         (command (if (> 0 delay)
-                      (format "sleep %s; %s" delay command)
-                    command)))
+         (command (screenshot-capture-format-ffmpeg-command
+                   file-path delay)))
 
     (if (executable-find "ffmpeg")
         (when (not file?)
           (progn
-            (message "screenshot-capture: Starting ffmpeg screen capture: %s" command)
+            (message
+             "screenshot-capture: Starting ffmpeg screen capture: %s" command)
             (setq screenshot-capture-ffmpeg-capture-process
-                  (start-process-shell-command "ffmpeg-capture"
-                                               screenshot-capture-ffmpeg-capture-buffer
-                                               command))))
-      (message "screenshot-capture: The executable: ffmpeg is needed for this function."))))
+                  (start-process-shell-command
+                   "ffmpeg-capture"
+                   screenshot-capture-ffmpeg-capture-buffer
+                   command))))
+      (message
+       "screenshot-capture: The executable: ffmpeg is needed for this function."))))
+
+(defun screenshot-capture-format-ffmpeg-command (file-path &optional delay)
+  "Create the ffmpeg command for a screen capture.
+FILE-PATH is the file to save to.
+DELAY is how many seconds to wait before starting the capture.
+
+This is an example of the command used.
+ffmpeg -video_size 1920x1080 -framerate 25 -f x11grab -i :0.0+0,0 output.mp4"
+
+  (let* ((command-fmt
+          "ffmpeg -video_size %s -framerate %s -f x11grab -i :0.0+0,0 %s")
+         (command (format command-fmt screenshot-capture-video-screen-size
+                          screenshot-capture-video-frame-rate file-path))
+         (delay (or delay screenshot-capture-screen-capture-delay)))
+    
+    (if (> 0 delay)
+        (format "sleep %s; %s" delay command)
+      command)))
 
 (defun screenshot-capture-get-simple-filename (filename extension)
   "Insure there is a FILENAME with a good EXTENSION and path."
@@ -254,7 +294,10 @@ Be sure to set your screen size in `screenshot-capture-video-screen-size'."
          (file-has-ext (file-name-extension fname))
          (file-has-dir (file-name-directory fname))
          (fname (if file-has-ext fname (concat fname extension))))
-    (if file-has-dir fname (file-name-concat screenshot-capture-screenshot-dir fname))))
+    
+    (if file-has-dir
+        fname
+      (file-name-concat screenshot-capture-screenshot-dir fname))))
 
 (defun screenshot-capture-check-destination-file (filename)
   "Check to see if the FILENAME exists and ask to delete it.
@@ -265,13 +308,13 @@ Returns if the file still exists. t or nil."
       (message "Move the file or choose another and try again.")))
   (f-file? filename))
 
-(defun screenshot-capture-capture-kill ()
+(defun screenshot-capture-kill ()
   "The brute force method, Tell ffmpeg to quit.
 This until `start-process' works."
   (interactive)
   (shell-command "killall ffmpeg"))
 
-(defun screenshot-capture-capture-stop ()
+(defun screenshot-capture-stop ()
   "Tell ffmpeg to quit.
 When `start-process' starts working."
   (interactive)
@@ -431,11 +474,12 @@ FILE can have an extension or not. If not it will take the one in
 `screenshot-capture-default-image-extension'. The name will be prompted for if not
 given,interactively or programatically.
 
-FUNC is the function to use for screen shots.The function should
-take a filename and type where type is one of the values in
-`screenshot-capture-screenshot-types'. The screenshot-capture functions that do that are
-`screenshot-capture-scrot-scrot'and screenshot-capture-magick-scrot. Either can be set as the default in
-`screenshot-capture-default-screenshot-fn'.
+FUNC is the function to use for screen shots.The function should take a
+filename and type where type is one of the values in
+`screenshot-capture-screenshot-types'. The screenshot-capture functions
+that do that are `screenshot-capture-scrot-scrot'and
+`screenshot-capture-image-magick-scrot.' Either can be set as the
+default in `screenshot-capture-default-screenshot-fn'.
 
 SCREENSHOT-TYPE is one of the values from `screenshot-capture-screenshot-types'.
 Note that screenshot-capture-magick-scrot does not support :current-window."

@@ -1,0 +1,355 @@
+\input texinfo    @c -*- texinfo -*-
+@c %**start of header
+@setfilename README.info
+@settitle 
+@documentencoding UTF-8
+@documentlanguage en
+@c %**end of header
+
+@dircategory Misc
+@direntry
+* (README).             .
+@end direntry
+
+@finalout
+@titlepage
+@title 
+@author Erica Lina Qi (Zenie) <EricaLinaQi@@posteo.com>
+@end titlepage
+
+@contents
+
+@ifnottex
+@node Top
+@top 
+@end ifnottex
+
+@menu
+* Screenshot-Capture::
+
+@detailmenu
+--- The Detailed Node Listing ---
+
+Screenshot-Capture
+
+* Introduction::
+* Getting started::
+* Variables::
+* Functions::
+* Screenshots and Screen captures.: Screenshots and Screen captures. 
+* Summary::
+
+Introduction
+
+* Executables you will need.: Executables you will need. 
+
+Variables
+
+* Save directories and screensize.: Save directories and screensize. 
+* Delay to start::
+* Screenshot tool and default shot type.: Screenshot tool and default shot type. 
+* Destination file types.: Destination file types. 
+
+Functions
+
+* All in one place::
+* Video::
+* Screenshot::
+* For convenience.: For convenience. 
+
+@end detailmenu
+@end menu
+
+@node Screenshot-Capture
+@chapter Screenshot-Capture
+
+Takings screenshots a screen captures from Emacs.
+
+@menu
+* Introduction::
+* Getting started::
+* Variables::
+* Functions::
+* Screenshots and Screen captures.: Screenshots and Screen captures. 
+* Summary::
+@end menu
+
+@node Introduction
+@section Introduction
+
+I created this because I wanted a simple screenshot and screen capture
+that I could start and stop from emacs. I could have written a shell
+script, there are probably millions of those, but Elisp and Emacs are
+much nicer.
+
+I thought that there would be more options than there was. I did find 3
+different screenshot tools, but no screen capture tools.
+
+@itemize
+@item
+I found @uref{https://code.tecosaur.net/tec/screenshot.el, Tecosaur's screenshot.el} which is really cool, but not what I needed.
+
+@item
+There is a package for org @samp{org-attach-screenshot}, which works
+@end itemize
+interactively within Org. I like Org, I use Org, but I don't need
+screenshots to be that integrated with it.
+
+@itemize
+@item
+I also found @uref{https://github.com/dakra/scrot.el, dakra's scrot.el} which
+@end itemize
+is nice and simple, again not as simple as I wanted.
+
+I found no screen capture tools.
+
+This is a simple interface which wraps @samp{ffmpeg}, @samp{Image magick}'s @samp{import}
+command, and @samp{scrot}. It uses ffmpeg for doing screen captures and either
+Image magick or scrot for taking screenshots. Image magick and Scrot
+behave somewhat differently. Both work well.
+
+It simply takes the photo and saves it in the directory you set for that.
+For screen capture it uses ffmpeg. It runs in an async process and when
+you are ready to stop you can send the process a @samp{Stop} signal.
+
+All commands run asyncronously with output in a dedicated and hidden
+buffer so it doesn't disturb your screen shots or captures.
+
+@menu
+* Executables you will need.: Executables you will need. 
+@end menu
+
+@node Executables you will need
+@subsection Executables you will need.
+
+Here is what you should have installed on your system. Wmctrl is
+not so important, it can be avoided. It is to allow image magick to
+select the @samp{:current-window}.  Scrot knows the current window so is
+the better choice if that is the behavior you want.
+
+Also you only really need scrot or image-magick, just make sure the
+the @samp{screenshot-capture-default-screenshot-fn} is set accordingly.
+
+@itemize
+@item
+ffmpeg   - screen video capture.
+@item
+image-magick - screenshots
+@item
+scrot    - screenshots
+@item
+wmctrl   - to get active window list.
+@end itemize
+
+Image Magick is mostly a library but also a set of tools. For
+screenshots what is actually being used is @samp{import} from image-magick.
+
+The select @samp{:current-window} functionality for Image-magick is not strictly
+necessary but requires the executable, @samp{wmctrl} be installed on your system.
+Wmctrl is used to create a list of active windows.
+
+@node Getting started
+@section Getting started
+
+All functions can be called directly but there is also a nice grid-select
+interface to access everything.  You will need to require
+@samp{screenshot-capture} and set a few variables to your needs.
+
+@lisp
+(require 'screenshot-capture)
+@end lisp
+
+@node Variables
+@section Variables
+
+There are quite a lot of these for such a little package. The defaults
+should work just fine for the most part, but there are a few that are
+specific to your situation.
+
+@menu
+* Save directories and screensize.: Save directories and screensize. 
+* Delay to start::
+* Screenshot tool and default shot type.: Screenshot tool and default shot type. 
+* Destination file types.: Destination file types. 
+@end menu
+
+@node Save directories and screensize
+@subsection Save directories and screensize.
+
+The most important are likely to be these first three. Where do you want
+to put your screenshots and videos and how big is your screen? This is
+necessary for @samp{ffmpeg} to know what to capture.
+
+@lisp
+(setq screenshot-capture-ffmpeg-capture-dir "~/Documents/Pictures")
+
+(setq screenshot-capture-video-screen-size "1920x1080")
+
+(setq screenshot-capture-video-frame-rate "25")
+
+(setq screenshot-capture-screenshot-dir "~/Documents/Pictures")
+@end lisp
+
+@node Delay to start
+@subsection Delay to start
+
+Set the delay to wait before taking a screenshot or starting a screen capture.
+These are also settable through the @samp{screen-capture} grid-select, or directly
+with functions.
+
+@lisp
+(setq screenshot-capture-screenshot-delay 10)
+
+(setq screenshot-capture-screen-capture-delay 0)
+@end lisp
+
+@node Screenshot tool and default shot type
+@subsection Screenshot tool and default shot type.
+
+Do you want to use @samp{Scrot} or @samp{Image Magick} by default?
+Assign either @samp{screenshot-capture-image-magick-scrot} or
+@samp{screenshot-capture-scrot-scrot} depending on which you would like.
+
+Which type of screenshot do you want to be the default? Choices are
+@samp{:full-screen}, @samp{:select-window}, and @samp{:current-window} which works best with
+Scrot.  Both @samp{:full-screen} and @samp{:select-window} are available directly from
+the @samp{screen-capture} function's grid-select.
+
+This is really only important if you plan on calling
+@samp{screen-capture-lazy-scrot} directly. There are also
+@samp{screen-capture-lazy-fs} and @samp{screen-capture-lazy-select} which take care of
+two out of the three choices for screenshot type.
+
+@lisp
+(setq screenshot-capture-default-screenshot-fn
+      'screenshot-capture-image-magick-scrot)
+
+(setq screenshot-capture-default-screenshot-type :fullscreen)
+@end lisp
+
+@node Destination file types
+@subsection Destination file types.
+
+What type of images and videos do you want?  These defaults work well.
+
+@lisp
+(setq screenshot-capture-default-image-extension ".png")
+
+(setq screenshot-capture-default-video-extension ".mp4")
+@end lisp
+
+@node Functions
+@section Functions
+
+There are quite a lot of functions. They are all interactive and
+will prompt as needed.  Some functions exist just to avoid prompting
+and passing of parameters. That's what the @strong{lazy} functions are about.
+
+@menu
+* All in one place::
+* Video::
+* Screenshot::
+* For convenience.: For convenience. 
+@end menu
+
+@node All in one place
+@subsection All in one place
+
+You can just bind functions to keys however you like.
+The easiest thing is to just use this @samp{grid-select} function. It does
+most everything you might want.
+
+It starts and stops video capture, it takes fullscreen or selected
+window screenshots, it can set the delay time for screenshots and
+captures, and it can give a Dired on either of the save directories. It
+can also invoke the @samp{trim-video-end} function.
+
+@itemize
+@item
+@samp{screenshot-capture}  - grid select of everything.
+@end itemize
+
+@node Video
+@subsection Video:
+
+These are all the ffmpeg screen capture related functions.
+The kill function is not necessary, unless you just like to nuke
+all your ffmpeg processes.
+
+@itemize
+@item
+@samp{screenshot-capture-ffmpeg} - Start a capture with ffmpeg
+@item
+@samp{screenshot-capture-stop}  - send stop to the ffmpeg process
+@item
+@samp{screenshot-capture-kill}  - killall ffmpeg processes, just in case.
+@item
+@samp{screenshot-capture-trim-video-end}  -- trim the end of a video.
+@end itemize
+
+@node Screenshot
+@subsection Screenshot
+
+Image magick and scrot functions can be called directly but the easier
+thing to do is set the @samp{screen-capture-default-screenshot-fn} and then
+use one of the @strong{lazy} functions.  The default function is really only for
+@samp{screenshot-capture-lazy-scrot}.
+
+@itemize
+@item
+@samp{screenshot-capture-image-magick-scrot} - screenshot with image-magick
+@item
+@samp{screenshot-capture-scrot-scrot} - screenshot with scrot.
+@end itemize
+
+No parameters needed, great for keybinds or grid-select.
+
+@itemize
+@item
+@samp{screenshot-capture-lazy-scrot} - Screenshot, not too many questions.
+@item
+@samp{screenshot-capture-lazy-fs}       - A lazy fullscreen screenshot.
+@item
+@samp{screenshot-capture-lazy-select-window}  - A lazy select window version.
+@end itemize
+
+@node For convenience
+@subsection For convenience.
+
+These are just very convenient. They are also on the @samp{screen-capture}
+grid-select which also displays the current values for the delays.
+
+@itemize
+@item
+@samp{screenshot-capture-dired-scrots}  - Dired on screenshots directory.
+@item
+@samp{screenshot-capture-dired-capts}   - Dired on captures directory.
+@item
+@samp{screenshot-capture-set-capture-delay}   - set the capture delay to start.
+@item
+@samp{screenshot-capture-set-screenshot-delay} - set the screenshot delay to start.
+@end itemize
+
+@node Screenshots and Screen captures
+@section Screenshots and Screen captures.
+
+By now you know about all there is to know about this package. If you
+use the @samp{screenshot-capture} grid-select function it is all obvious. Set your
+preferences up and from then on take screenshots, most likely with
+one of the lazy functions.  Start an @samp{ffmpeg} screen capture with
+@samp{screenshot-capture-ffmpeg} and stop it with @samp{screenshot-capture-stop}.
+
+The easiest is just do it all from the @samp{screenshot-capture} function.
+
+@node Summary
+@section Summary
+
+I was surprised that there were not so many choices when it
+came to taking screenshots or video capture from Emacs. I wrote
+this because I needed it. It works nicely and this is a great application
+of grid-select.
+
+Enjoy.
+Zenie.
+
+@bye
