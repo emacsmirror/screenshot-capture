@@ -82,29 +82,107 @@
 ;; - screenshot-capture-set-capture-delay   - set the capture delay to start.
 ;; - screenshot-capture-set-screenshot-delay - set the screenshot delay to start.
 ;;
+;; Getting Started:
+
+;; All functions can be called directly but there is also a nice
+;; grid-select interface to access everything. You will need to require
+;; =screenshot-capture= and set a few variables to your needs.
+
+;; start with a require.
+;; (require 'screenshot-capture)
+
+;; Variables to set:
+
+;; There are quite a lot of these for such a little package. The
+;; defaults should work just fine for the most part, but there are a few
+;; that are specific to your situation.
+
+;; Save directories and screensize:
+
+;; The most important are likely to be these first four. Where do you
+;; want to put your screenshots and videos and how big is your screen?
+;; This is necessary for ffmpeg to know what to capture. You may need to
+;; adjust the frame-rate as well. YMMV.
+;;
+;; (setq screenshot-capture-ffmpeg-capture-dir "~/Documents/Pictures")
+;;
+;; (setq screenshot-capture-video-screen-size "1920x1080")
+;;
+;; (setq screenshot-capture-video-frame-rate "25")
+;;
+;; (setq screenshot-capture-screenshot-dir "~/Documents/Pictures")
+;;
+;; Delay to start:
+;;
+;; Set the default delay to wait before taking a screenshot or starting
+;; a screen capture. These are also settable through the
+;; `screen-capture' grid-select, or directly with functions.
+;;
+;; (setq screenshot-capture-screenshot-delay 10)
+;;
+;; (setq screenshot-capture-screen-capture-delay 0)
+;;
+;; Screenshot tool and default shot type:
+;;
+;; Do you want to use Scrot or Image Magick by default?
+;; Assign either `screenshot-capture-image-magick-scrot' or
+;; `screenshot-capture-scrot-scrot' depending on which you would like.
+;;
+;; Which type of screenshot do you want to be the default? Choices are
+;; :full-screen, :select-window, and :current-window which works best
+;; with Scrot. Both :full-screen and :select-window are available
+;; directly from the `screen-capture' function's grid-select.
+;;
+;; This is really only important if you plan on calling
+;; `screen-capture-lazy-scrot' directly. There are also
+;; `screen-capture-lazy-fs' and `screen-capture-lazy-select' which take
+;; care of two out of the three choices for screenshot type.
+;;
+;; (setq screenshot-capture-default-screenshot-fn
+;;       'screenshot-capture-image-magick-scrot)
+;;
+;; (setq screenshot-capture-default-screenshot-type :fullscreen)
+;;
+;; Destination file types:
+;;
+;; What type of images and videos do you want?  These defaults work well.
+;;
+;; (setq screenshot-capture-default-image-extension ".png")
+;;
+;; (setq screenshot-capture-default-video-extension ".mp4")
+;;
+;; That is all there is. The easiest way to use all of this is to
+;; use the function `screen-capture'. It does most everything here
+;; and is super easy to use.
+
 ;;; Code:
 
 (require 'grid-select)
 (require 'f)
 
 
-(defvar screenshot-capture-ffmpeg-capture-buffer "*screenshot-capture-ffmpeg-capture*"
+(defvar screenshot-capture-ffmpeg-capture-buffer
+  "*screenshot-capture-ffmpeg-capture*"
   "The buffer name to run ffmpeg in when capturing the screen.")
 
-(defvar screenshot-capture-screenshot-buffer "*screenshot-capture-screenshot*"
+(defvar screenshot-capture-screenshot-buffer
+  "*screenshot-capture-screenshot*"
   "The buffer name to run the screenshot command.")
 
-(defvar screenshot-capture-active-window-buffer "*screenshot-capture-active-windows*"
+(defvar screenshot-capture-active-window-buffer
+  "*screenshot-capture-active-windows*"
   "The buffer to use when running wmctrl to get active windows.")
 
-(defvar screenshot-capture-ffmpeg-buffer "*screenshot-capture-ffmpeg*"
+(defvar screenshot-capture-ffmpeg-buffer
+  "*screenshot-capture-ffmpeg*"
   "The buffer to use when running ffmpeg.")
 
 (defvar screenshot-capture-ffmpeg-capture-process nil
   "The process of the ffmpeg capture.
 This is so we can send it a Stop and delete it.")
 
-(defvar screenshot-capture-screenshot-types '(:fullscreen :current-window :select-window)
+(defvar screenshot-capture-screenshot-types
+  '(:fullscreen :current-window :select-window)
   "The types of screenshots currently available.")
 
 (defvar screenshot-capture-ffmpeg-capture-dir "~/Documents/Pictures"
@@ -139,7 +217,6 @@ Choose `screenshot-capture-image-magick-scrot' or
 
 (defvar screenshot-capture-default-screenshot-type :fullscreen
   "The default screenshot type.")
-
 
 ;;----------------------------------------------------------------------
 ;; Display buffer Alist. We don't want async windows ruining our shots.
