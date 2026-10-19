@@ -6,7 +6,7 @@
 ;; Package-Requires: ((emacs "29.1") (perspective "2.20") (popper "0.4.8") (f "0.21.0"))
 ;; Keywords: convenience
 ;; URL: https://codeberg.org/ZeniesQis/screenshot-capture.git.el
-;; Version: 0.1
+;; Version: 0.2
 ;; SPDX-License-Identifier: GPL-2.0-or-later
 ;; Separator: -
 
@@ -265,7 +265,7 @@ Uses ffmpeg, image-magick/import or scrot."
           '("Dired shots" . screenshot-capture-dired-scrots)
           '("Dired capts" . screenshot-capture-dired-capts)
           '("Trim End" . screenshot-capture-ffmpeg-trim-end))))
-    
+
     (grid-select :action-list action-list
                  :grid-face 'grid-select-grid-faceL
                  :current-face 'grid-select-current-faceL
@@ -324,7 +324,7 @@ frame rate. in `screenshot-capture-video-frame-rate'."
                     screenshot-capture-ffmpeg-capture-dir)
     (read-number "Delay start in seconds: "
                  screenshot-capture-screen-capture-delay)))
-  
+
   (let* ((file-path (screenshot-capture-get-simple-filename
                      filename
                      screenshot-capture-default-video-extension))
@@ -358,7 +358,7 @@ ffmpeg -video_size 1920x1080 -framerate 25 -f x11grab -i :0.0+0,0 output.mp4"
          (command (format command-fmt screenshot-capture-video-screen-size
                           screenshot-capture-video-frame-rate file-path))
          (delay (or delay screenshot-capture-screen-capture-delay)))
-    
+
     (if (> 0 delay)
         (format "sleep %s; %s" delay command)
       command)))
@@ -371,7 +371,7 @@ ffmpeg -video_size 1920x1080 -framerate 25 -f x11grab -i :0.0+0,0 output.mp4"
          (file-has-ext (file-name-extension fname))
          (file-has-dir (file-name-directory fname))
          (fname (if file-has-ext fname (concat fname extension))))
-    
+
     (if file-has-dir
         fname
       (file-name-concat screenshot-capture-screenshot-dir fname))))
@@ -398,7 +398,7 @@ When `start-process' starts working."
   (when screenshot-capture-ffmpeg-capture-process
     (message "screenshot-capture: Stopping ffmpeg screen capture: %s"
              screenshot-capture-ffmpeg-capture-process)
-    
+
     (quit-process screenshot-capture-ffmpeg-capture-process)
     (setq screenshot-capture-ffmpeg-capture-process nil)))
 
@@ -409,7 +409,7 @@ When `start-process' starts working."
     (read-file-name "Input video: ")
     (read-file-name "Output video: ")
     (read-number "Number of seconds to trim: " 10)))
-  
+
   (if (executable-find "ffmpeg")
       (let* ((input-file (or input-file
                              (read-file-name "Input video: ")))
@@ -474,21 +474,21 @@ Using the SCREENSHOT-TYPE, FILENAME, and DELAY."
          ;; select-window is the default.
          (window-title (when (equal screenshot-type :current-window)
                          (screenshot-capture-select-window-title)))
-         
+
          (first-arg (cond
                      ((equal screenshot-type :fullscreen)
                       "-window root")
-                     
+
                      ((equal screenshot-type :current-window)
                       (format "-window \"%s\"" window-title))
-                     
+
                      (t "")))
-         
+
          (command-fmt "import %s %s")
          (command-fmt (if (< 0 delay)
                           (format "sleep %s; %s" delay command-fmt)
                         command-fmt)))
-    
+
     (format command-fmt first-arg filename)))
 
 ;;---------------------------------------------------------------------
@@ -508,19 +508,19 @@ scrot -u   -- current window.
 scrot -s   -- selection.
 scrot -d 10  -- delay 10 seconds.
 scrot image.jpg -- save to file."
-  
+
   (interactive
    (list
     (read-file-name "File for screen shot:" screenshot-capture-screenshot-dir)
     (completing-read "full-screen or window" screenshot-capture-screenshot-types)
     (read-number "Delay for screenshot" screenshot-capture-screenshot-delay)))
-  
+
   (if (executable-find "scrot")
       (let* ((command (screenshot-capture-format-scrot-cmd screenshot-type filename delay)))
-        
+
         (message "screenshot-capture: Taking scrot screenshot: %s" command)
         (async-shell-command command screenshot-capture-screenshot-buffer))
-    
+
     (message "screenshot-capture: The executable: scrot is needed for this function.")))
 
 (defun screenshot-capture-format-scrot-cmd (screenshot-type filename delay)
@@ -528,19 +528,19 @@ scrot image.jpg -- save to file."
 Using the SCREENSHOT-TYPE, FILENAME, and DELAY."
   (let* ((screenshot-type (or screenshot-type screenshot-capture-default-screenshot-type))
          (delay (or delay screenshot-capture-screenshot-delay))
-         
+
          (args (cond
                 ((equal screenshot-type :full-screen) "")
                 ((equal screenshot-type :current-window) "-u")
                 ((equal screenshot-type :select-window) "-s")
                 (t "")))
-         
+
          (args (if (< 0 delay)
                    (format "%s -d %s" args delay)
                  args))
-         
+
          (command-fmt "scrot %s %s"))
-    
+
     (format command-fmt args filename)))
 
 (cl-defun screenshot-capture-lazy-scrot (&key file func screenshot-type)
@@ -562,7 +562,7 @@ Note that screenshot-capture-magick-scrot does not support :current-window."
   (interactive
    (list
     (read-no-blanks-input "Image file name" "foo")))
-  
+
   (let* (
          (file-path (screenshot-capture-get-simple-filename file screenshot-capture-default-image-extension))
          (func (or func screenshot-capture-default-screenshot-fn))
@@ -584,7 +584,7 @@ line identifying a window with it's ID and title."
                  (delete ""
                          (cddr (cddr split-line)))
                  " ")))
-    
+
     (when (and (< 0 (length id))
                (< 0 (length title)))
       (cons id title))))
