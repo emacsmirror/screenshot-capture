@@ -14,7 +14,7 @@
 @finalout
 @titlepage
 @title 
-@author Erica Lina Qi
+@author Erica Lina Qi (Zenie) <EricaLinaQi@@posteo.com>
 @end titlepage
 
 @contents
@@ -33,6 +33,7 @@
 Screenshot-Capture
 
 * Introduction::
+* Installation.: Installation. 
 * Getting started::
 * Variables::
 * Functions::
@@ -67,6 +68,7 @@ Takings screenshots a screen captures from Emacs.
 
 @menu
 * Introduction::
+* Installation.: Installation. 
 * Getting started::
 * Variables::
 * Functions::
@@ -147,6 +149,15 @@ screenshots what is actually being used is @samp{import} from image-magick.
 The select @samp{:current-window} functionality for Image-magick is not strictly
 necessary but requires the executable@comma{} @samp{wmctrl} be installed on your system.
 Wmctrl is used to create a list of active windows.
+
+@node Installation
+@section Installation.
+
+Screenshot-capture is available from my @samp{Zelpa} package archive.
+Follow the directions here at @uref{https://zeniesqis.codeberg.page/zelpa/, ZeniesQis.codeberg.page/zelpa}
+to add it to your @samp{package-archives-alist}.
+
+Then install as normal using @samp{package-install}@comma{} @samp{list-packages} or @samp{use-package}.
 
 @node Getting started
 @section Getting started
