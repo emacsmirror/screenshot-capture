@@ -1,4 +1,4 @@
-;;; screenshot-capture.el --- Grid-Select fun functions  -*- lexical-binding:t -*-
+;;; screenshot-capture.el --- Screen shot and Capture  -*- lexical-binding:t -*-
 
 ;; Author: Erica Lina Qi (Zenie) <EricaLinaQi@posteo.com>
 ;; Copyright (C) 2025 Erica Lina Qi <EricaLinaQi@posteo.com>
